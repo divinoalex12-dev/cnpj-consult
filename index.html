@@ -1,0 +1,2144 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CNPJ.ws Explorer - Painel de Consulta Moderno</title>
+  <!-- Google Fonts: Outfit & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Tailwind Config -->
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            heading: ['Outfit', 'sans-serif'],
+            mono: ['Fira Code', 'monospace'],
+          },
+          colors: {
+            brand: {
+              50: '#f5f3ff',
+              100: '#ede9fe',
+              200: '#ddd6fe',
+              300: '#c4b5fd',
+              400: '#a78bfa',
+              500: '#8b5cf6',
+              600: '#7c3aed',
+              700: '#6d28d9',
+              800: '#5b21b6',
+              900: '#4c1d95',
+              950: '#2e1065',
+            }
+          },
+          animation: {
+            'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+            'float-slow': 'float 8s ease-in-out infinite',
+            'float-fast': 'float-reverse 8s ease-in-out infinite',
+            'fade-in': 'fadeIn 0.4s ease-out forwards',
+            'slide-up': 'slideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+          },
+          keyframes: {
+            float: {
+              '0%, 100%': { transform: 'translateY(0px) scale(1)' },
+              '50%': { transform: 'translateY(-15px) scale(1.05)' },
+            },
+            'float-reverse': {
+              '0%, 100%': { transform: 'translateY(0px) scale(1)' },
+              '50%': { transform: 'translateY(15px) scale(0.95)' },
+            },
+            fadeIn: {
+              '0%': { opacity: '0' },
+              '100%': { opacity: '1' },
+            },
+            slideUp: {
+              '0%': { transform: 'translateY(10px)', opacity: '0' },
+              '100%': { transform: 'translateY(0)', opacity: '1' },
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <!-- React and Babel CDNs -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone@7.15.0/babel.min.js"></script>
+  <!-- Custom Styling -->
+  <style type="text/css">
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .dark ::-webkit-scrollbar-thumb {
+      background: rgba(139, 92, 246, 0.2);
+      border-radius: 9999px;
+    }
+    .dark ::-webkit-scrollbar-thumb:hover {
+      background: rgba(139, 92, 246, 0.4);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(139, 92, 246, 0.15);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(139, 92, 246, 0.3);
+    }
+    
+    * {
+      transition-property: background-color, border-color, text-color, fill, stroke, box-shadow, transform, opacity;
+      transition-duration: 200ms;
+      transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    
+    .blob-bg {
+      filter: blur(120px);
+      opacity: 0.12;
+    }
+    .dark .blob-bg {
+      opacity: 0.22;
+    }
+    
+    /* Background grid pattern */
+    .grid-bg {
+      background-size: 40px 40px;
+      background-image: 
+        linear-gradient(to right, rgba(139, 92, 246, 0.05) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(139, 92, 246, 0.05) 1px, transparent 1px);
+    }
+    .dark .grid-bg {
+      background-image: 
+        linear-gradient(to right, rgba(139, 92, 246, 0.03) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(139, 92, 246, 0.03) 1px, transparent 1px);
+    }
+  </style>
+</head>
+<body class="bg-slate-50 dark:bg-[#0b0f19] text-slate-800 dark:text-slate-100 min-h-screen font-sans overflow-x-hidden relative">
+
+  <!-- Glowing Blobs -->
+  <div class="absolute top-[-20%] left-[-10%] w-[500px] h-[500px] rounded-full bg-brand-500 blob-bg -z-10 animate-float-slow"></div>
+  <div class="absolute top-[40%] right-[-10%] w-[600px] h-[600px] rounded-full bg-indigo-600 blob-bg -z-10 animate-float-fast"></div>
+  <div class="absolute bottom-[-10%] left-[20%] w-[450px] h-[450px] rounded-full bg-purple-600 blob-bg -z-10 animate-float-slow"></div>
+
+  <!-- Main Background Grid -->
+  <div class="absolute inset-0 grid-bg -z-20"></div>
+
+  <div id="root"></div>
+
+  <!-- React code with Babel transpilation -->
+  <script type="text/babel">
+    const { useState, useEffect, useMemo } = React;
+
+    // --- CUSTOM SVG ICONS ---
+    const SearchIcon = () => (
+      <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+        <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+      </svg>
+    );
+
+    const CopyIcon = () => (
+      <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+        <path strokeLinecap="round" strokeLinejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
+      </svg>
+    );
+
+    const CheckIcon = () => (
+      <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
+        <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+      </svg>
+    );
+
+    const TrashIcon = () => (
+      <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+        <path strokeLinecap="round" strokeLinejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+      </svg>
+    );
+
+    const BuildingIcon = ({ className = "w-5 h-5" }) => (
+      <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+        <path strokeLinecap="round" strokeLinejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
+      </svg>
+    );
+
+    const MapPinIcon = ({ className = "w-5 h-5" }) => (
+      <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+        <path strokeLinecap="round" strokeLinejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+        <path strokeLinecap="round" strokeLinejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+      </svg>
+    );
+
+    const PhoneIcon = ({ className = "w-5 h-5" }) => (
+      <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+        <path strokeLinecap="round" strokeLinejoin="round" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.94.725l.548 2.2a1 1 0 01-.321.988l-1.305.98a10.582 10.582 0 004.872 4.872l.98-1.305a1 1 0 01.988-.321l2.2.548a1 1 0 01.725.94V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
+      </svg>
+    );
+
+    const MailIcon = ({ className = "w-5 h-5" }) => (
+      <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+        <path strokeLinecap="round" strokeLinejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+      </svg>
+    );
+
+    const SunIcon = () => (
+      <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+        <path strokeLinecap="round" strokeLinejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364-6.364l-.707.707M6.343 17.657l-.707.707m2.828-9.9a5 5 0 117.072 0l-.707.707M6.343 6.343l.707.707m9.9 9.9l.707.707" />
+      </svg>
+    );
+
+    const MoonIcon = () => (
+      <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+        <path strokeLinecap="round" strokeLinejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+      </svg>
+    );
+
+    const ChevronDownIcon = ({ className = "w-4 h-4" }) => (
+      <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+        <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+      </svg>
+    );
+
+    const ChevronRightIcon = ({ className = "w-4 h-4" }) => (
+      <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+        <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
+      </svg>
+    );
+
+    const CodeIcon = () => (
+      <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+        <path strokeLinecap="round" strokeLinejoin="round" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" />
+      </svg>
+    );
+
+    const ExternalLinkIcon = ({ className = "w-4 h-4" }) => (
+      <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+        <path strokeLinecap="round" strokeLinejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+      </svg>
+    );
+
+    const AlertCircleIcon = ({ className = "w-6 h-6" }) => (
+      <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+        <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+      </svg>
+    );
+
+    const CloseIcon = () => (
+      <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+        <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+      </svg>
+    );
+
+    const HistoryIcon = () => (
+      <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+        <path strokeLinecap="round" strokeLinejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+      </svg>
+    );
+
+    const SettingsIcon = () => (
+      <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+        <path strokeLinecap="round" strokeLinejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+        <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+      </svg>
+    );
+
+    const InfoIcon = ({ className = "w-4 h-4" }) => (
+      <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+        <path strokeLinecap="round" strokeLinejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+      </svg>
+    );
+
+    const BriefcaseIcon = ({ className = "w-5 h-5" }) => (
+      <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+        <path strokeLinecap="round" strokeLinejoin="round" d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+      </svg>
+    );
+
+    const ShieldCheckIcon = ({ className = "w-5 h-5" }) => (
+      <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+        <path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+      </svg>
+    );
+
+    const CalendarIcon = ({ className = "w-5 h-5" }) => (
+      <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+        <path strokeLinecap="round" strokeLinejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+      </svg>
+    );
+
+    const DollarSignIcon = ({ className = "w-5 h-5" }) => (
+      <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+        <path strokeLinecap="round" strokeLinejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+      </svg>
+    );
+
+    // --- HELPER FORMATTING FUNCTIONS ---
+    
+    // Clean string to digits only
+    const cleanDigits = (val) => {
+      if (!val) return '';
+      return String(val).replace(/\D/g, '');
+    };
+
+    // Apply CNPJ mask (00.000.000/0000-00)
+    const applyCNPJMask = (val) => {
+      const digits = cleanDigits(val).slice(0, 14);
+      let masked = '';
+      
+      if (digits.length > 0) {
+        masked += digits.slice(0, 2);
+      }
+      if (digits.length > 2) {
+        masked += '.' + digits.slice(2, 5);
+      }
+      if (digits.length > 5) {
+        masked += '.' + digits.slice(5, 8);
+      }
+      if (digits.length > 8) {
+        masked += '/' + digits.slice(8, 12);
+      }
+      if (digits.length > 12) {
+        masked += '-' + digits.slice(12, 14);
+      }
+      
+      return masked;
+    };
+
+    // Format CEP (00000-000)
+    const formatCEP = (val) => {
+      const digits = cleanDigits(val);
+      if (digits.length === 8) {
+        return `${digits.slice(0, 5)}-${digits.slice(5)}`;
+      }
+      return val;
+    };
+
+    // Format BRL Currency (Capital Social)
+    const formatCurrencyBRL = (val) => {
+      if (val === undefined || val === null || val === '') return 'Não informado';
+      const num = parseFloat(val);
+      if (isNaN(num)) return val;
+      return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(num);
+    };
+
+    // Format Boolean to badges/nice text
+    const formatBoolean = (val) => {
+      return val ? 'Sim' : 'Não';
+    };
+
+    // Format date string (ISO / YYYY-MM-DD -> DD/MM/YYYY)
+    const formatDate = (val) => {
+      if (!val || typeof val !== 'string') return val;
+      
+      // Match ISO date-time e.g., 2023-11-23T15:43:21.000Z
+      const isoRegex = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})/;
+      const dateOnlyRegex = /^(\d{4})-(\d{2})-(\d{2})$/;
+      
+      if (isoRegex.test(val)) {
+        const matches = val.match(isoRegex);
+        return `${matches[3]}/${matches[2]}/${matches[1]} às ${matches[4]}:${matches[5]}:${matches[6]}`;
+      } else if (dateOnlyRegex.test(val)) {
+        const matches = val.match(dateOnlyRegex);
+        return `${matches[3]}/${matches[2]}/${matches[1]}`;
+      }
+      
+      return val;
+    };
+
+    // Auto format a value based on typical key names or value patterns
+    const autoFormatValue = (key, value) => {
+      if (value === null || value === undefined) return <span className="text-slate-400 dark:text-slate-500 italic">nulo</span>;
+      
+      if (typeof value === 'boolean') {
+        const isTrue = value === true;
+        return (
+          <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold ${
+            isTrue ? 'bg-green-100 text-green-800 dark:bg-green-950/60 dark:text-green-300' : 'bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300'
+          }`}>
+            {formatBoolean(value)}
+          </span>
+        );
+      }
+      
+      const keyLower = key.toLowerCase();
+      
+      // Format CNPJ
+      if ((keyLower.includes('cnpj') || keyLower === 'cnpj_raiz') && typeof value === 'string' && cleanDigits(value).length >= 8) {
+        const digits = cleanDigits(value);
+        if (digits.length === 14) {
+          return <span className="font-mono">{applyCNPJMask(value)}</span>;
+        } else if (digits.length === 8) {
+          return <span className="font-mono">{`${digits.slice(0, 2)}.${digits.slice(2, 5)}.${digits.slice(5, 8)}`}</span>;
+        }
+      }
+      
+      // Format CEP
+      if (keyLower === 'cep' && typeof value === 'string') {
+        return <span className="font-mono">{formatCEP(value)}</span>;
+      }
+      
+      // Format capital social
+      if (keyLower.includes('capital_social') && (typeof value === 'number' || !isNaN(parseFloat(value)))) {
+        return <span className="font-semibold text-violet-600 dark:text-violet-400">{formatCurrencyBRL(value)}</span>;
+      }
+      
+      // Format dates
+      if ((keyLower.includes('criado_em') || keyLower.includes('atualizado_em') || keyLower.includes('data_') || keyLower === 'data') && typeof value === 'string') {
+        const formatted = formatDate(value);
+        if (formatted !== value) {
+          return <span>{formatted}</span>;
+        }
+      }
+      
+      // Email link
+      if (keyLower === 'email' && typeof value === 'string' && value.includes('@')) {
+        return <a href={`mailto:${value}`} className="text-brand-600 dark:text-brand-400 hover:underline inline-flex items-center gap-1 font-medium">{value}</a>;
+      }
+
+      // Telephone formatting
+      if (keyLower.includes('telefone') && typeof value === 'string') {
+        return <a href={`tel:${cleanDigits(value)}`} className="text-brand-600 dark:text-brand-400 hover:underline font-mono">{value}</a>;
+      }
+      
+      return String(value);
+    };
+
+    // Recursively count total fields and filled fields
+    const calculateFieldCompleteness = (obj) => {
+      let total = 0;
+      let filled = 0;
+      
+      const traverse = (node) => {
+        if (node === null || node === undefined) {
+          total++;
+          return;
+        }
+        
+        if (Array.isArray(node)) {
+          node.forEach(item => {
+            if (typeof item === 'object' && item !== null) {
+              traverse(item);
+            } else {
+              total++;
+              if (item !== null && item !== undefined && item !== '') filled++;
+            }
+          });
+          return;
+        }
+        
+        if (typeof node === 'object') {
+          Object.keys(node).forEach(key => {
+            const val = node[key];
+            if (typeof val === 'object' && val !== null) {
+              traverse(val);
+            } else {
+              total++;
+              if (val !== null && val !== undefined && val !== '') filled++;
+            }
+          });
+          return;
+        }
+        
+        total++;
+        if (node !== null && node !== undefined && node !== '') filled++;
+      };
+      
+      traverse(obj);
+      return { total, filled };
+    };
+
+    // Normalize keys to readable titles
+    const readableKeyName = (key) => {
+      if (!key) return '';
+      // Specific mappings for common keys
+      const mappings = {
+        razao_social: 'Razão Social',
+        capital_social: 'Capital Social',
+        responsavel_federativo: 'Responsável Federativo',
+        porte: 'Porte da Empresa',
+        natureza_juridica: 'Natureza Jurídica',
+        qualificacao_do_responsavel: 'Qualificação do Responsável',
+        socios: 'Quadro de Sócios',
+        estabelecimento: 'Dados do Estabelecimento',
+        simples: 'Opção pelo Simples',
+        cnpj: 'CNPJ',
+        tipo: 'Tipo',
+        nome_fantasia: 'Nome Fantasia',
+        situacao_cadastral: 'Situação Cadastral',
+        data_situacao_cadastral: 'Data da Situação Cadastral',
+        motivo_situacao_cadastral: 'Motivo da Situação Cadastral',
+        nome_cidade_exterior: 'Cidade no Exterior',
+        tipo_logradouro: 'Tipo de Logradouro',
+        logradouro: 'Logradouro',
+        numero: 'Número',
+        complemento: 'Complemento',
+        bairro: 'Bairro',
+        cep: 'CEP',
+        ddd1: 'DDD 1',
+        telefone1: 'Telefone 1',
+        ddd2: 'DDD 2',
+        telefone2: 'Telefone 2',
+        ddd_fax: 'DDD Fax',
+        fax: 'Fax',
+        email: 'E-mail',
+        situacao_especial: 'Situação Especial',
+        data_situacao_especial: 'Data da Situação Especial',
+        cnae_fiscal: 'CNAE Fiscal Principal',
+        cnae_fiscal_secundario: 'CNAEs Fiscais Secundários',
+        cnaes_secundarios: 'CNAEs Secundários',
+        inscricoes_estaduais: 'Inscrições Estaduais',
+        cidade: 'Cidade',
+        estado: 'Estado',
+        optante: 'Optante',
+        data_opcao: 'Data de Opção',
+        data_exclusao: 'Data de Exclusão',
+        mei: 'Microempreendedor Individual (MEI)',
+        qualificacao_socio: 'Qualificação do Sócio',
+        cpf_cnpj_socio: 'CPF/CNPJ do Sócio',
+        nome: 'Nome / Razão Social',
+        faixa_etaria: 'Faixa Etária',
+        atualizado_em: 'Última Atualização no Banco',
+        criado_em: 'Data de Importação'
+      };
+
+      if (mappings[key]) return mappings[key];
+
+      // Default fallback: replace underscores with spaces and capitalize words
+      return key
+        .split('_')
+        .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+        .join(' ');
+    };
+
+    // Check if node matches query filter text
+    const nodeMatchesFilterText = (key, value, query) => {
+      if (!query) return true;
+      const q = query.toLowerCase();
+      
+      // Check the key name
+      if (key.toLowerCase().includes(q) || readableKeyName(key).toLowerCase().includes(q)) {
+        return true;
+      }
+      
+      // Check the value
+      if (value !== null && value !== undefined) {
+        if (typeof value === 'object') {
+          // If object or array, check if any property matches (recursively)
+          if (Array.isArray(value)) {
+            return value.some((item, index) => nodeMatchesFilterText(String(index), item, query));
+          } else {
+            return Object.keys(value).some(k => nodeMatchesFilterText(k, value[k], query));
+          }
+        } else {
+          // Primitive check
+          return String(value).toLowerCase().includes(q);
+        }
+      }
+      
+      return false;
+    };
+
+
+    // --- DYNAMIC DATA VIEWER RECURSIVE NODE COMPONENT ---
+    const DynamicNode = ({ nodeKey, value, depth = 0, path = '', query = '', expandedKeys, setExpandedKeys }) => {
+      // Determine if this is an object or array
+      const isObject = value !== null && typeof value === 'object';
+      const isArray = Array.isArray(value);
+      const currentPath = path ? `${path}.${nodeKey}` : nodeKey;
+      
+      // Calculate matches dynamically to handle filters
+      const matches = useMemo(() => {
+        return nodeMatchesFilterText(nodeKey, value, query);
+      }, [nodeKey, value, query]);
+      
+      if (!matches && query) {
+        return null;
+      }
+
+      // Check if open by default (if query search is active, automatically expand matched nodes)
+      const isOpen = query ? true : !!expandedKeys[currentPath];
+
+      const toggleExpand = (e) => {
+        e.stopPropagation();
+        setExpandedKeys(prev => ({
+          ...prev,
+          [currentPath]: !prev[currentPath]
+        }));
+      };
+
+      const renderHeader = () => {
+        const displayKey = readableKeyName(nodeKey);
+        
+        if (isObject) {
+          const itemCount = isArray ? value.length : Object.keys(value).length;
+          const label = isArray 
+            ? `${itemCount} ${itemCount === 1 ? 'item' : 'itens'}`
+            : `${itemCount} ${itemCount === 1 ? 'campo' : 'campos'}`;
+
+          return (
+            <div 
+              onClick={toggleExpand}
+              className="flex items-center gap-2 py-1.5 px-3 hover:bg-slate-100 dark:hover:bg-slate-800/40 rounded-lg cursor-pointer select-none group"
+            >
+              <span className="text-slate-400 group-hover:text-brand-500 transition-colors">
+                {isOpen ? <ChevronDownIcon /> : <ChevronRightIcon />}
+              </span>
+              <span className="font-semibold text-slate-700 dark:text-slate-300 text-sm">
+                {displayKey}
+              </span>
+              <span className="text-xs px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-800 text-slate-500 dark:text-slate-400 font-medium">
+                {label}
+              </span>
+            </div>
+          );
+        }
+
+        return (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-2 py-2 px-3 hover:bg-slate-100/50 dark:hover:bg-slate-800/20 rounded-lg border-b border-slate-100 dark:border-slate-800/40 text-sm">
+            <span className="font-medium text-slate-500 dark:text-slate-400 col-span-1">
+              {displayKey}
+            </span>
+            <span className="text-slate-800 dark:text-slate-200 md:col-span-2 break-all font-medium">
+              {autoFormatValue(nodeKey, value)}
+            </span>
+          </div>
+        );
+      };
+
+      return (
+        <div className="w-full">
+          {renderHeader()}
+          
+          {isObject && isOpen && (
+            <div 
+              className="mt-1 ml-4 pl-3 border-l-2 border-brand-200/50 dark:border-brand-950/40 space-y-1.5"
+            >
+              {isArray ? (
+                // Render List of objects or primitives
+                value.map((item, index) => {
+                  const itemKey = `${nodeKey}_item_${index}`;
+                  const isItemObj = item !== null && typeof item === 'object';
+                  const customKey = isItemObj && item.nome 
+                    ? item.nome 
+                    : isItemObj && item.inscricao_estadual
+                      ? `Inscrição Estadual (${item.estado?.sigla || ''})`
+                      : `#${index + 1}`;
+                  
+                  return (
+                    <DynamicNode
+                      key={index}
+                      nodeKey={customKey}
+                      value={item}
+                      depth={depth + 1}
+                      path={`${currentPath}`}
+                      query={query}
+                      expandedKeys={expandedKeys}
+                      setExpandedKeys={setExpandedKeys}
+                    />
+                  );
+                })
+              ) : (
+                // Render Standard Object keys
+                Object.keys(value).map(key => (
+                  <DynamicNode
+                    key={key}
+                    nodeKey={key}
+                    value={value[key]}
+                    depth={depth + 1}
+                    path={currentPath}
+                    query={query}
+                    expandedKeys={expandedKeys}
+                    setExpandedKeys={setExpandedKeys}
+                  />
+                ))
+              )}
+            </div>
+          )}
+        </div>
+      );
+    };
+
+
+    // --- DYNAMIC DATA VIEWER HEADER & CONTROLS ---
+    const DynamicDataSection = ({ data }) => {
+      const [query, setQuery] = useState('');
+      const [expandedKeys, setExpandedKeys] = useState({});
+
+      const keysToExpandByDefault = [
+        'estabelecimento',
+        'simples',
+        'socios'
+      ];
+
+      // Auto expand first layer on load
+      useEffect(() => {
+        const initial = {};
+        keysToExpandByDefault.forEach(k => {
+          initial[k] = true;
+        });
+        setExpandedKeys(initial);
+      }, [data]);
+
+      const expandAll = () => {
+        const allKeys = {};
+        const recurse = (obj, path = '') => {
+          if (obj !== null && typeof obj === 'object') {
+            const isArray = Array.isArray(obj);
+            if (path) allKeys[path] = true;
+            
+            if (isArray) {
+              obj.forEach((item, index) => {
+                recurse(item, path);
+              });
+            } else {
+              Object.keys(obj).forEach(k => {
+                const newPath = path ? `${path}.${k}` : k;
+                recurse(obj[k], newPath);
+              });
+            }
+          }
+        };
+        recurse(data);
+        setExpandedKeys(allKeys);
+      };
+
+      const collapseAll = () => {
+        setExpandedKeys({});
+      };
+
+      return (
+        <div className="bg-white/70 dark:bg-slate-900/60 backdrop-blur-md border border-white/20 dark:border-slate-800/40 rounded-2xl shadow-xl p-6 md:p-8 animate-slide-up">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6 pb-6 border-b border-slate-100 dark:border-slate-800/60">
+            <div>
+              <h3 className="text-xl font-bold font-heading text-slate-900 dark:text-white flex items-center gap-2">
+                <span className="p-1.5 rounded-lg bg-brand-100 dark:bg-brand-950 text-brand-600 dark:text-brand-400">
+                  <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z" />
+                  </svg>
+                </span>
+                Todos os Dados Cadastrais (Dinâmico)
+              </h3>
+              <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
+                Uma varredura completa do JSON da API, renderizando automaticamente objetos estruturados, listas e valores.
+              </p>
+            </div>
+            
+            <div className="flex items-center gap-2">
+              <button 
+                onClick={expandAll}
+                className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-brand-100 hover:text-brand-600 dark:hover:bg-brand-950/40 dark:hover:text-brand-400 text-slate-600 dark:text-slate-300"
+              >
+                Expandir Tudo
+              </button>
+              <button 
+                onClick={collapseAll}
+                className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-brand-100 hover:text-brand-600 dark:hover:bg-brand-950/40 dark:hover:text-brand-400 text-slate-600 dark:text-slate-300"
+              >
+                Recolher Tudo
+              </button>
+            </div>
+          </div>
+
+          {/* Filter Bar */}
+          <div className="mb-6">
+            <div className="relative">
+              <span className="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400">
+                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
+                </svg>
+              </span>
+              <input
+                type="text"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Filtrar campos por chave ou valor (ex: socio, capital, ativa, email...)"
+                className="w-full pl-9 pr-4 py-2 bg-slate-50 dark:bg-slate-950/50 border border-slate-200 dark:border-slate-800 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 text-slate-700 dark:text-slate-200 placeholder-slate-400 transition-all"
+              />
+              {query && (
+                <button 
+                  onClick={() => setQuery('')}
+                  className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600 dark:hover:text-white"
+                >
+                  <CloseIcon />
+                </button>
+              )}
+            </div>
+            {query && (
+              <p className="text-xs text-brand-600 dark:text-brand-400 mt-2 font-medium">
+                Filtro ativo: mostrando apenas chaves ou valores que contêm "{query}". Estrutura auto-expandida.
+              </p>
+            )}
+          </div>
+
+          {/* Recursive Render Tree */}
+          <div className="space-y-2 max-h-[700px] overflow-y-auto pr-2">
+            {Object.keys(data).map(key => (
+              <DynamicNode
+                key={key}
+                nodeKey={key}
+                value={data[key]}
+                depth={0}
+                path=""
+                query={query}
+                expandedKeys={expandedKeys}
+                setExpandedKeys={setExpandedKeys}
+              />
+            ))}
+          </div>
+        </div>
+      );
+    };
+
+    // --- CERTIDÕES NEGATIVAS (CND) SECTION COMPONENT ---
+    const TaxCertificatesSection = ({ data }) => {
+      const est = data.estabelecimento || {};
+      const cnpj = est.cnpj || '';
+      const uf = est.estado?.sigla || 'SP';
+      const city = est.cidade?.nome || 'Município';
+      
+      // State SEFAZ portals mapping
+      const statePortals = {
+        AC: { name: 'Acre', url: 'https://sefaz.acre.gov.br/' },
+        AL: { name: 'Alagoas', url: 'http://www.sefaz.al.gov.br/' },
+        AP: { name: 'Amapá', url: 'https://www.sefaz.ap.gov.br/' },
+        AM: { name: 'Amazonas', url: 'https://online.sefaz.am.gov.br/certidao/' },
+        BA: { name: 'Bahia', url: 'http://www.sefaz.ba.gov.br/' },
+        CE: { name: 'Ceará', url: 'https://www.sefaz.ce.gov.br/' },
+        DF: { name: 'Distrito Federal', url: 'https://www.receita.fazenda.df.gov.br/' },
+        ES: { name: 'Espírito Santo', url: 'https://sefaz.es.gov.br/' },
+        GO: { name: 'Goiás', url: 'https://www.economia.go.gov.br/' },
+        MA: { name: 'Maranhão', url: 'https://portal.sefaz.ma.gov.br/' },
+        MT: { name: 'Mato Grosso', url: 'https://www.sefaz.mt.gov.br/' },
+        MS: { name: 'Mato Grosso do Sul', url: 'http://www.sefaz.ms.gov.br/' },
+        MG: { name: 'Minas Gerais', url: 'http://www.fazenda.mg.gov.br/' },
+        PA: { name: 'Pará', url: 'https://www.sefa.pa.gov.br/' },
+        PB: { name: 'Paraíba', url: 'https://www.sefaz.pb.gov.br/' },
+        PR: { name: 'Paraná', url: 'https://www.receita.pr.gov.br/' },
+        PE: { name: 'Pernambuco', url: 'https://www.sefaz.pe.gov.br/' },
+        PI: { name: 'Piauí', url: 'https://web.sefaz.pi.gov.br/' },
+        RJ: { name: 'Rio de Janeiro', url: 'https://www.fazenda.rj.gov.br/' },
+        RN: { name: 'Rio Grande do Norte', url: 'https://www.set.rn.gov.br/' },
+        RS: { name: 'Rio Grande do Sul', url: 'https://www.sefaz.rs.gov.br/' },
+        RO: { name: 'Rondônia', url: 'https://www.sefin.ro.gov.br/' },
+        RR: { name: 'Roraima', url: 'https://www.sefaz.rr.gov.br/' },
+        SC: { name: 'Santa Catarina', url: 'https://www.sef.sc.gov.br/' },
+        SP: { name: 'São Paulo', url: 'https://www4.fazenda.sp.gov.br/CertidaoNegativa/' },
+        SE: { name: 'Sergipe', url: 'http://www.sefaz.se.gov.br/' },
+        TO: { name: 'Tocantins', url: 'https://www.sefaz.to.gov.br/' }
+      };
+
+      const currentState = statePortals[uf] || { name: 'Estado', url: 'https://www.google.com/search?q=sefaz+' + uf };
+
+      // Google search link for Municipal tax certificate
+      const municipalSearchUrl = `https://www.google.com/search?q=${encodeURIComponent(`emitir certidao negativa de debitos municipal prefeitura de ${city} ${uf} cnpj`)}`;
+      
+      // TST CNDT link
+      const laborCertificateUrl = 'https://www.tst.jus.br/certidao1';
+
+      // Federal CND link
+      const federalCertificateUrl = 'https://servicos.receitafederal.gov.br/servicos/certidao/CNDConjunta/Emitir';
+
+      // FGTS CRF link
+      const fgtsCertificateUrl = 'https://consulta-crf.caixa.gov.br/consultacrf/pages/consultaEmpregador.jsf';
+
+      const copyCnpjToClipboard = () => {
+        navigator.clipboard.writeText(cnpj);
+        alert('CNPJ copiado para preenchimento nos portais!');
+      };
+
+      return (
+        <div className="bg-white/70 dark:bg-slate-900/60 backdrop-blur-md border border-white/20 dark:border-slate-800/40 rounded-2xl shadow-xl p-6 md:p-8 animate-slide-up">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6 pb-6 border-b border-slate-100 dark:border-slate-800/60">
+            <div>
+              <h3 className="text-xl font-bold font-heading text-slate-900 dark:text-white flex items-center gap-2">
+                <span className="p-1.5 rounded-lg bg-indigo-100 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400">
+                  <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                  </svg>
+                </span>
+                Certidões de Regularidade Fiscal (CND)
+              </h3>
+              <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
+                Acesse os portais do governo para emitir ou consultar as certidões negativas oficiais da empresa.
+              </p>
+            </div>
+            
+            <button 
+              onClick={copyCnpjToClipboard}
+              className="px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-brand-500 hover:text-white dark:hover:bg-brand-950/40 dark:hover:text-brand-400 text-slate-600 dark:text-slate-300 flex items-center gap-1.5 self-start md:self-auto transition-all"
+            >
+              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
+              </svg>
+              Copiar CNPJ para preenchimento
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-6">
+            
+            {/* Federal CND */}
+            <div className="bg-slate-50/50 dark:bg-slate-950/30 border border-slate-100 dark:border-slate-800/40 rounded-xl p-5 flex flex-col justify-between hover:shadow-md transition-shadow relative overflow-hidden group">
+              <div className="absolute top-0 right-0 w-16 h-16 bg-gradient-to-bl from-indigo-500/5 to-transparent rounded-bl-full pointer-events-none"></div>
+              <div>
+                <span className="p-2 rounded-lg bg-indigo-100/50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 inline-block mb-3.5">
+                  <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+                  </svg>
+                </span>
+                <h4 className="font-bold text-slate-800 dark:text-white text-sm">Certidão Federal (União)</h4>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1.5 leading-relaxed">
+                  Regularidade de tributos federais e dívida ativa da União junto à Receita Federal e PGFN.
+                </p>
+              </div>
+              <a
+                href={federalCertificateUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="mt-5 w-full py-2 px-3 text-xs font-semibold rounded-lg bg-brand-600 hover:bg-brand-500 text-white text-center flex items-center justify-center gap-1.5 shadow-sm shadow-brand-500/10 group-hover:scale-[1.02] transition-transform"
+              >
+                Emitir Federal
+                <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                </svg>
+              </a>
+            </div>
+
+            {/* State CND */}
+            <div className="bg-slate-50/50 dark:bg-slate-950/30 border border-slate-100 dark:border-slate-800/40 rounded-xl p-5 flex flex-col justify-between hover:shadow-md transition-shadow relative overflow-hidden group">
+              <div className="absolute top-0 right-0 w-16 h-16 bg-gradient-to-bl from-indigo-500/5 to-transparent rounded-bl-full pointer-events-none"></div>
+              <div>
+                <span className="p-2 rounded-lg bg-indigo-100/50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 inline-block mb-3.5">
+                  <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                  </svg>
+                </span>
+                <h4 className="font-bold text-slate-800 dark:text-white text-sm">Certidão Estadual ({uf})</h4>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1.5 leading-relaxed">
+                  Regularidade tributária estadual (ICMS e taxas) na SEFAZ do estado de <strong>{currentState.name}</strong>.
+                </p>
+              </div>
+              <a
+                href={currentState.url}
+                target="_blank"
+                rel="noreferrer"
+                className="mt-5 w-full py-2 px-3 text-xs font-semibold rounded-lg bg-brand-600 hover:bg-brand-500 text-white text-center flex items-center justify-center gap-1.5 shadow-sm shadow-brand-500/10 group-hover:scale-[1.02] transition-transform"
+              >
+                Acessar SEFAZ {uf}
+                <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                </svg>
+              </a>
+            </div>
+
+            {/* Municipal CND */}
+            <div className="bg-slate-50/50 dark:bg-slate-950/30 border border-slate-100 dark:border-slate-800/40 rounded-xl p-5 flex flex-col justify-between hover:shadow-md transition-shadow relative overflow-hidden group">
+              <div className="absolute top-0 right-0 w-16 h-16 bg-gradient-to-bl from-indigo-500/5 to-transparent rounded-bl-full pointer-events-none"></div>
+              <div>
+                <span className="p-2 rounded-lg bg-indigo-100/50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 inline-block mb-3.5">
+                  <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
+                  </svg>
+                </span>
+                <h4 className="font-bold text-slate-800 dark:text-white text-sm">Certidão Municipal (Cidade)</h4>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1.5 leading-relaxed">
+                  Regularidade fiscal de ISS e taxas mobiliárias na Prefeitura de <strong>{city} ({uf})</strong>.
+                </p>
+              </div>
+              <a
+                href={municipalSearchUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="mt-5 w-full py-2 px-3 text-xs font-semibold rounded-lg bg-brand-600 hover:bg-brand-500 text-white text-center flex items-center justify-center gap-1.5 shadow-sm shadow-brand-500/10 group-hover:scale-[1.02] transition-transform"
+              >
+                Buscar Prefeitura
+                <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                </svg>
+              </a>
+            </div>
+
+            {/* FGTS Certificate */}
+            <div className="bg-slate-50/50 dark:bg-slate-950/30 border border-slate-100 dark:border-slate-800/40 rounded-xl p-5 flex flex-col justify-between hover:shadow-md transition-shadow relative overflow-hidden group">
+              <div className="absolute top-0 right-0 w-16 h-16 bg-gradient-to-bl from-indigo-500/5 to-transparent rounded-bl-full pointer-events-none"></div>
+              <div>
+                <span className="p-2 rounded-lg bg-indigo-100/50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 inline-block mb-3.5">
+                  <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                  </svg>
+                </span>
+                <h4 className="font-bold text-slate-800 dark:text-white text-sm">Certidão de FGTS (CRF)</h4>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1.5 leading-relaxed">
+                  Certificado de Regularidade do FGTS emitida pela Caixa Econômica Federal (obrigatório para licitações).
+                </p>
+              </div>
+              <a
+                href={fgtsCertificateUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="mt-5 w-full py-2 px-3 text-xs font-semibold rounded-lg bg-brand-600 hover:bg-brand-500 text-white text-center flex items-center justify-center gap-1.5 shadow-sm shadow-brand-500/10 group-hover:scale-[1.02] transition-transform"
+              >
+                Emitir FGTS (CRF)
+                <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                </svg>
+              </a>
+            </div>
+
+            {/* Labor CND */}
+            <div className="bg-slate-50/50 dark:bg-slate-950/30 border border-slate-100 dark:border-slate-800/40 rounded-xl p-5 flex flex-col justify-between hover:shadow-md transition-shadow relative overflow-hidden group">
+              <div className="absolute top-0 right-0 w-16 h-16 bg-gradient-to-bl from-indigo-500/5 to-transparent rounded-bl-full pointer-events-none"></div>
+              <div>
+                <span className="p-2 rounded-lg bg-indigo-100/50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 inline-block mb-3.5">
+                  <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M3 6l3 1m0 0l-3 9a5.002 5.002 0 006.001 0M6 7l3 9M6 7l6-2m6 2l3-1m-3 1l-3 9a5.002 5.002 0 006.001 0M18 7l3 9m-3-9l-6-2m0-2v2m0 16V5m0 16H9m3 0h3" />
+                  </svg>
+                </span>
+                <h4 className="font-bold text-slate-800 dark:text-white text-sm">Certidão Trabalhista (TST)</h4>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1.5 leading-relaxed">
+                  Comprova a inexistência de débitos inadimplidos perante a Justiça do Trabalho (CNDT).
+                </p>
+              </div>
+              <a
+                href={laborCertificateUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="mt-5 w-full py-2 px-3 text-xs font-semibold rounded-lg bg-brand-600 hover:bg-brand-500 text-white text-center flex items-center justify-center gap-1.5 shadow-sm shadow-brand-500/10 group-hover:scale-[1.02] transition-transform"
+              >
+                Emitir CNDT
+                <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                </svg>
+              </a>
+            </div>
+
+          </div>
+          
+          <div className="mt-4 p-3.5 rounded-xl bg-indigo-50/50 dark:bg-indigo-950/20 border border-indigo-100/50 dark:border-indigo-900/30 flex items-start gap-2.5 text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+            <svg className="w-5 h-5 text-indigo-500 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            <span>
+              <strong>Dica de Emissão:</strong> Como as certidões negativas são documentos oficiais que exigem verificação de segurança (captcha), elas devem ser emitidas diretamente nos portais oficiais do governo. Utilize o botão <strong>Copiar CNPJ</strong> acima para facilitar o preenchimento rápido em cada portal.
+            </span>
+          </div>
+        </div>
+      );
+    };
+
+    // --- MAIN APP COMPONENT ---
+    const App = () => {
+      const [cnpjInput, setCnpjInput] = useState('');
+      const [loading, setLoading] = useState(false);
+      const [error, setError] = useState(null);
+      const [companyData, setCompanyData] = useState(null);
+      const [theme, setTheme] = useState('dark');
+      const [searchHistory, setSearchHistory] = useState([]);
+      const [showRawJsonModal, setShowRawJsonModal] = useState(false);
+      const [copyStatus, setCopyStatus] = useState(false);
+      const [toastMsg, setToastMsg] = useState(null);
+
+      // Search by Name states
+      const [activeTab, setActiveTab] = useState('cnpj');
+      const [nameInput, setNameInput] = useState('');
+      const [nameLoading, setNameLoading] = useState(false);
+      const [nameError, setNameError] = useState(null);
+      const [nameResults, setNameResults] = useState([]);
+      const [searchProvider, setSearchProvider] = useState('links');
+      const [transparenciaToken, setTransparenciaToken] = useState('');
+      const [cnpjWsToken, setCnpjWsToken] = useState('');
+      const [showSettings, setShowSettings] = useState(false);
+
+      // Load search history, theme, and API tokens from local storage
+      useEffect(() => {
+        const storedTheme = localStorage.getItem('theme') || 'dark';
+        setTheme(storedTheme);
+        if (storedTheme === 'dark') {
+          document.documentElement.classList.add('dark');
+        } else {
+          document.documentElement.classList.remove('dark');
+        }
+
+        const storedHistory = JSON.parse(localStorage.getItem('cnpj_history') || '[]');
+        setSearchHistory(storedHistory);
+
+        const storedTransparenciaToken = localStorage.getItem('transparencia_token') || '';
+        setTransparenciaToken(storedTransparenciaToken);
+        const storedCnpjWsToken = localStorage.getItem('cnpjws_token') || '';
+        setCnpjWsToken(storedCnpjWsToken);
+        const storedSearchProvider = localStorage.getItem('search_provider') || 'links';
+        setSearchProvider(storedSearchProvider);
+      }, []);
+
+      const saveTransparenciaToken = (val) => {
+        setTransparenciaToken(val);
+        localStorage.setItem('transparencia_token', val);
+      };
+
+      const saveCnpjWsToken = (val) => {
+        setCnpjWsToken(val);
+        localStorage.setItem('cnpjws_token', val);
+      };
+
+      const saveSearchProvider = (val) => {
+        setSearchProvider(val);
+        localStorage.setItem('search_provider', val);
+      };
+
+      // Theme toggle handler
+      const toggleTheme = () => {
+        const nextTheme = theme === 'dark' ? 'light' : 'dark';
+        setTheme(nextTheme);
+        localStorage.setItem('theme', nextTheme);
+        if (nextTheme === 'dark') {
+          document.documentElement.classList.add('dark');
+        } else {
+          document.documentElement.classList.remove('dark');
+        }
+      };
+
+      // Toast notification helper
+      const showToast = (message) => {
+        setToastMsg(message);
+        setTimeout(() => {
+          setToastMsg(null);
+        }, 3000);
+      };
+
+      // Mask CNPJ input typing
+      const handleInputChange = (e) => {
+        const masked = applyCNPJMask(e.target.value);
+        setCnpjInput(masked);
+      };
+
+      // Add to search history
+      const addToHistory = (cnpj, socialName) => {
+        const clean = cleanDigits(cnpj);
+        if (!clean) return;
+
+        let current = [...searchHistory];
+        // Remove duplicate
+        current = current.filter(item => item.cnpj !== clean);
+        // Add to front
+        current.unshift({ cnpj: clean, name: socialName || 'Nome não obtido' });
+        // Max 5 items
+        const updated = current.slice(0, 5);
+        
+        setSearchHistory(updated);
+        localStorage.setItem('cnpj_history', JSON.stringify(updated));
+      };
+
+      // Remove item from history
+      const removeFromHistory = (e, cleanCnpj) => {
+        e.stopPropagation();
+        const updated = searchHistory.filter(item => item.cnpj !== cleanCnpj);
+        setSearchHistory(updated);
+        localStorage.setItem('cnpj_history', JSON.stringify(updated));
+      };
+
+      // Fetch CNPJ Data from API
+      const handleSearch = async (targetCnpj) => {
+        const cnpjToFetch = cleanDigits(targetCnpj || cnpjInput);
+        
+        if (cnpjToFetch.length !== 14) {
+          setError('O CNPJ deve conter exatamente 14 dígitos.');
+          setCompanyData(null);
+          return;
+        }
+
+        setLoading(true);
+        setError(null);
+        
+        // Sync input field if clicked from history/badges
+        if (targetCnpj) {
+          setCnpjInput(applyCNPJMask(targetCnpj));
+        }
+
+        try {
+          const response = await fetch(`https://publica.cnpj.ws/cnpj/${cnpjToFetch}`);
+          
+          if (response.status === 404) {
+            throw new Error('CNPJ não encontrado na base de dados pública.');
+          } else if (response.status === 429) {
+            throw new Error('Limite de requisições excedido. A API pública permite até 3 consultas por minuto. Aguarde um instante.');
+          } else if (!response.ok) {
+            throw new Error(`Erro na API (Status ${response.status}). Tente novamente mais tarde.`);
+          }
+
+          const data = await response.json();
+          setCompanyData(data);
+          
+          // Save to history
+          addToHistory(cnpjToFetch, data.razao_social);
+          showToast('Empresa localizada com sucesso!');
+        } catch (err) {
+          setError(err.message);
+          setCompanyData(null);
+        } finally {
+          setLoading(false);
+        }
+      };
+
+      // Fetch CNPJ list matching a name/razão social
+      const handleNameSearch = async () => {
+        const query = nameInput.trim();
+        if (!query) {
+          setNameError('Por favor, digite um nome para buscar.');
+          setNameResults([]);
+          return;
+        }
+
+        if (searchProvider === 'links') {
+          setNameError(null);
+          setNameResults([]);
+          return;
+        }
+
+        setNameLoading(true);
+        setNameError(null);
+        setNameResults([]);
+
+        try {
+          if (searchProvider === 'cnpjws') {
+            if (!cnpjWsToken) {
+              throw new Error('Token de API CNPJ.ws não configurado. Clique no botão "Chaves" abaixo para salvar.');
+            }
+
+            const response = await fetch(`https://comercial.cnpj.ws/v2/pesquisa?razao_social=${encodeURIComponent(query)}&token=${cnpjWsToken}`);
+            
+            if (response.status === 401) {
+              throw new Error('Token CNPJ.ws inválido ou não autorizado.');
+            } else if (!response.ok) {
+              throw new Error(`Erro na API CNPJ.ws (Status ${response.status}).`);
+            }
+
+            const data = await response.json();
+            const list = data.data || data.results || data || [];
+            
+            if (Array.isArray(list)) {
+              const mapped = list.map(item => {
+                const est = item.estabelecimento || {};
+                return {
+                  cnpj: est.cnpj || item.cnpj || '',
+                  razaoSocial: item.razao_social || 'Razão Social Indisponível',
+                  nomeFantasia: est.nome_fantasia || '',
+                  uf: est.estado?.sigla || '',
+                  cidade: est.cidade?.nome || ''
+                };
+              });
+              setNameResults(mapped);
+              if (mapped.length === 0) {
+                setNameError('Nenhuma empresa encontrada com este nome.');
+              }
+            } else {
+              setNameResults([]);
+              setNameError('Nenhuma empresa encontrada com este nome.');
+            }
+          }
+        } catch (err) {
+          setNameError(err.message);
+          setNameResults([]);
+        } finally {
+          setNameLoading(false);
+        }
+      };
+
+      // Trigger copy to clipboard
+      const copyToClipboard = () => {
+        if (!companyData) return;
+        navigator.clipboard.writeText(JSON.stringify(companyData, null, 2))
+          .then(() => {
+            setCopyStatus(true);
+            showToast('JSON copiado para a área de transferência!');
+            setTimeout(() => setCopyStatus(false), 2000);
+          })
+          .catch(() => {
+            showToast('Não foi possível copiar o JSON.');
+          });
+      };
+
+      // Clear search state
+      const clearSearch = () => {
+        setCnpjInput('');
+        setError(null);
+      };
+
+      // Quick test badges values
+      const testCNPJs = [
+        { label: 'Petrobras', cnpj: '33.000.167/0001-01' },
+        { label: 'Banco do Brasil', cnpj: '00.000.000/0001-91' },
+        { label: 'Google Brasil', cnpj: '06.990.590/0001-23' }
+      ];
+
+      // Computations
+      const stats = useMemo(() => {
+        if (!companyData) return { total: 0, filled: 0, percentage: 0 };
+        const { total, filled } = calculateFieldCompleteness(companyData);
+        const percentage = total > 0 ? Math.round((filled / total) * 100) : 0;
+        return { total, filled, percentage };
+      }, [companyData]);
+
+      // Extraction helpers for main summary
+      const getEstablishment = () => companyData?.estabelecimento || {};
+      const getCNAEPrincipal = () => getEstablishment().cnae_fiscal || {};
+      const getAddressStr = () => {
+        const est = getEstablishment();
+        if (!est.logradouro) return 'Endereço não disponível';
+        const complement = est.complemento ? ` - ${est.complemento}` : '';
+        return `${est.tipo_logradouro || ''} ${est.logradouro}, ${est.numero || 'S/N'}${complement}, ${est.bairro || ''}`;
+      };
+      
+      const getPhones = () => {
+        const est = getEstablishment();
+        const phones = [];
+        if (est.ddd1 && est.telefone1) phones.push(`(${est.ddd1}) ${est.telefone1}`);
+        if (est.ddd2 && est.telefone2) phones.push(`(${est.ddd2}) ${est.telefone2}`);
+        return phones.length > 0 ? phones.join(' / ') : null;
+      };
+
+      return (
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-12 relative">
+          
+          {/* Toast Notification */}
+          {toastMsg && (
+            <div className="fixed top-5 right-5 z-50 flex items-center gap-3 bg-slate-900/90 text-white dark:bg-slate-100 dark:text-slate-950 px-4 py-3 rounded-xl shadow-2xl border border-white/10 dark:border-slate-800/40 backdrop-blur-md animate-slide-up text-sm font-medium">
+              <span className="p-1 rounded-full bg-brand-500 text-white">
+                <CheckIcon />
+              </span>
+              {toastMsg}
+            </div>
+          )}
+
+          {/* HEADER NAV */}
+          <header className="flex items-center justify-between pb-8 mb-8 border-b border-slate-200 dark:border-slate-800/60">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-brand-600 to-indigo-500 flex items-center justify-center text-white shadow-lg shadow-brand-500/20">
+                <BuildingIcon className="w-6 h-6" />
+              </div>
+              <div>
+                <h1 className="text-xl md:text-2xl font-bold font-heading bg-gradient-to-r from-brand-600 via-indigo-500 to-purple-600 dark:from-brand-400 dark:to-indigo-300 bg-clip-text text-transparent">
+                  CNPJ.ws Explorer
+                </h1>
+                <p className="text-xs text-slate-400 dark:text-slate-500 font-medium">
+                  Consulta de dados cadastrais oficiais
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <span className="inline-flex items-center px-2 py-0.5 rounded text-2xs font-semibold bg-brand-100 text-brand-800 dark:bg-brand-950/60 dark:text-brand-400 border border-brand-200 dark:border-brand-900/40">
+                API PÚBLICA
+              </span>
+              
+              <button 
+                onClick={toggleTheme}
+                className="p-2.5 rounded-xl bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800/60 text-slate-500 dark:text-slate-400 hover:text-brand-500 dark:hover:text-brand-400 hover:scale-105 transition-all shadow-sm"
+                title={theme === 'dark' ? 'Modo Claro' : 'Modo Escuro'}
+              >
+                {theme === 'dark' ? <SunIcon /> : <MoonIcon />}
+              </button>
+            </div>
+          </header>
+
+          {/* MAIN DUAL COL GRID */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+            
+            {/* LEFT COLUMN: CONTROLS & HISTORY */}
+            <div className="lg:col-span-4 space-y-6">
+              
+              {/* Tab Switcher */}
+              <div className="bg-white/70 dark:bg-slate-900/60 backdrop-blur-md border border-white/20 dark:border-slate-800/40 rounded-2xl shadow-xl overflow-hidden">
+                <div className="flex border-b border-slate-100 dark:border-slate-800/60">
+                  <button
+                    onClick={() => setActiveTab('cnpj')}
+                    className={`flex-1 py-3 text-sm font-semibold transition-all border-b-2 flex items-center justify-center gap-2 ${
+                      activeTab === 'cnpj'
+                        ? 'border-brand-500 text-brand-600 dark:text-brand-400 bg-brand-50/10 dark:bg-brand-950/10'
+                        : 'border-transparent text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 hover:bg-slate-50/30 dark:hover:bg-slate-950/10'
+                    }`}
+                  >
+                    <BuildingIcon className="w-4 h-4" />
+                    Por CNPJ
+                  </button>
+                  <button
+                    onClick={() => setActiveTab('name')}
+                    className={`flex-1 py-3 text-sm font-semibold transition-all border-b-2 flex items-center justify-center gap-2 ${
+                      activeTab === 'name'
+                        ? 'border-brand-500 text-brand-600 dark:text-brand-400 bg-brand-50/10 dark:bg-brand-950/10'
+                        : 'border-transparent text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 hover:bg-slate-50/30 dark:hover:bg-slate-950/10'
+                    }`}
+                  >
+                    <SearchIcon />
+                    Por Nome
+                  </button>
+                </div>
+
+                <div className="p-6 relative overflow-hidden">
+                  <div className="absolute top-0 right-0 w-24 h-24 bg-gradient-to-bl from-brand-500/10 to-transparent rounded-bl-full pointer-events-none"></div>
+
+                  {activeTab === 'cnpj' ? (
+                    <div className="space-y-4">
+                      <h2 className="text-base font-bold font-heading text-slate-900 dark:text-white">
+                        Consultar por Número
+                      </h2>
+
+                      <div className="relative">
+                        <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+                          <BuildingIcon className="w-5 h-5 text-slate-400 dark:text-slate-500" />
+                        </span>
+                        <input
+                          type="text"
+                          value={cnpjInput}
+                          onChange={handleInputChange}
+                          placeholder="00.000.000/0000-00"
+                          disabled={loading}
+                          className="w-full pl-10 pr-10 py-3 bg-slate-50 dark:bg-slate-950/40 border border-slate-200 dark:border-slate-800/60 rounded-xl text-base focus:outline-none focus:ring-2 focus:ring-brand-500 text-slate-800 dark:text-slate-100 placeholder-slate-400 font-mono transition-all"
+                        />
+                        {cnpjInput && (
+                          <button 
+                            onClick={clearSearch}
+                            disabled={loading}
+                            className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-600 dark:hover:text-white transition-colors"
+                          >
+                            <CloseIcon />
+                          </button>
+                        )}
+                      </div>
+
+                      <button
+                        onClick={() => handleSearch()}
+                        disabled={loading || cleanDigits(cnpjInput).length !== 14}
+                        className="w-full py-3 px-4 bg-gradient-to-r from-brand-600 to-indigo-600 hover:from-brand-500 hover:to-indigo-500 disabled:from-slate-300 disabled:to-slate-300 dark:disabled:from-slate-800 dark:disabled:to-slate-800 disabled:text-slate-500 dark:disabled:text-slate-600 text-white font-semibold rounded-xl flex items-center justify-center gap-2 shadow-lg shadow-brand-500/20 disabled:shadow-none hover:scale-[1.01] active:scale-[0.99] transition-all"
+                      >
+                        {loading ? (
+                          <>
+                            <svg className="animate-spin h-5 w-5 text-white" fill="none" viewBox="0 0 24 24">
+                              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+                            </svg>
+                            Consultando...
+                          </>
+                        ) : (
+                          <>
+                            <SearchIcon />
+                            Buscar Empresa
+                          </>
+                        )}
+                      </button>
+
+                      {/* API Warning */}
+                      <div className="mt-4 flex items-start gap-2 text-2xs text-slate-400 dark:text-slate-500 leading-relaxed">
+                        <InfoIcon className="w-3.5 h-3.5 mt-0.5 text-brand-500 shrink-0" />
+                        <span>
+                          A API pública impõe um limite máximo de <strong>3 consultas por minuto</strong>. Consultas sucessivas rápidas podem retornar erro 429.
+                        </span>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="space-y-4">
+                      <h2 className="text-base font-bold font-heading text-slate-900 dark:text-white flex items-center justify-between">
+                        Buscar por Nome
+                        <button
+                          onClick={() => setShowSettings(!showSettings)}
+                          className={`p-1.5 rounded-lg border text-xs flex items-center gap-1 transition-all ${
+                            showSettings
+                              ? 'bg-brand-50 dark:bg-brand-950/40 text-brand-600 dark:text-brand-400 border-brand-200 dark:border-brand-900/40'
+                              : 'bg-slate-50 dark:bg-slate-950/40 text-slate-400 dark:text-slate-500 border-slate-200 dark:border-slate-800'
+                          }`}
+                          title="Configurações de Chaves de API"
+                        >
+                          <SettingsIcon />
+                          Chaves
+                        </button>
+                      </h2>
+
+                      {/* Settings Panel */}
+                      {showSettings && (
+                        <div className="p-4 rounded-xl bg-slate-50/50 dark:bg-slate-950/40 border border-slate-200 dark:border-slate-800/80 space-y-3 text-xs animate-slide-up">
+                          <h3 className="font-bold text-slate-700 dark:text-slate-300">Configurações de Chaves</h3>
+                          
+                          <div className="space-y-1">
+                            <label className="text-slate-400 block font-medium">Token CNPJ.ws (Premium)</label>
+                            <input
+                              type="password"
+                              value={cnpjWsToken}
+                              onChange={(e) => saveCnpjWsToken(e.target.value)}
+                              placeholder="Insira seu Token CNPJ.ws..."
+                              className="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg focus:outline-none focus:ring-1 focus:ring-brand-500 text-slate-800 dark:text-slate-200"
+                            />
+                            <span className="text-3xs text-slate-400 block leading-tight">
+                              Necessário plano pago da API CNPJ.ws para buscas por razão social.
+                            </span>
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Provider Selector */}
+                      <div className="space-y-1.5">
+                        <label className="text-2xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider block">Método de Busca</label>
+                        <select
+                          value={searchProvider}
+                          onChange={(e) => saveSearchProvider(e.target.value)}
+                          className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-950/40 border border-slate-200 dark:border-slate-800/60 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-brand-500 text-slate-700 dark:text-slate-300"
+                        >
+                          <option value="links">Links Diretos de Busca (Sem Chave)</option>
+                          <option value="cnpjws">CNPJ.ws API (Chave Premium)</option>
+                        </select>
+                      </div>
+
+                      {/* Search Term Input */}
+                      <div className="relative">
+                        <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+                          <SearchIcon />
+                        </span>
+                        <input
+                          type="text"
+                          value={nameInput}
+                          onChange={(e) => setNameInput(e.target.value)}
+                          onKeyDown={(e) => e.key === 'Enter' && handleNameSearch()}
+                          placeholder="Ex: Google Brasil, Itaú..."
+                          disabled={nameLoading}
+                          className="w-full pl-10 pr-10 py-3 bg-slate-50 dark:bg-slate-950/40 border border-slate-200 dark:border-slate-800/60 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 text-slate-800 dark:text-slate-100 placeholder-slate-400 transition-all"
+                        />
+                        {nameInput && (
+                          <button
+                            onClick={() => setNameInput('')}
+                            disabled={nameLoading}
+                            className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-600 dark:hover:text-white transition-colors"
+                          >
+                            <CloseIcon />
+                          </button>
+                        )}
+                      </div>
+
+                      {/* Search Action Button */}
+                      <button
+                        onClick={handleNameSearch}
+                        disabled={nameLoading || !nameInput.trim()}
+                        className="w-full py-3 px-4 bg-gradient-to-r from-brand-600 to-indigo-600 hover:from-brand-500 hover:to-indigo-500 disabled:from-slate-300 disabled:to-slate-300 dark:disabled:from-slate-800 dark:disabled:to-slate-800 disabled:text-slate-500 dark:disabled:text-slate-600 text-white font-semibold rounded-xl flex items-center justify-center gap-2 shadow-lg shadow-brand-500/20 disabled:shadow-none hover:scale-[1.01] active:scale-[0.99] transition-all"
+                      >
+                        {nameLoading ? (
+                          <>
+                            <svg className="animate-spin h-5 w-5 text-white" fill="none" viewBox="0 0 24 24">
+                              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+                            </svg>
+                            Buscando...
+                          </>
+                        ) : (
+                          <>
+                            <SearchIcon />
+                            {searchProvider === 'links' ? 'Gerar Links de Busca' : 'Buscar CNPJs'}
+                          </>
+                        )}
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* RESULTS / LINKS LIST (Only visible under Name Tab) */}
+              {activeTab === 'name' && (
+                <div className="space-y-4">
+                  {/* Error state */}
+                  {nameError && (
+                    <div className="bg-rose-50 dark:bg-rose-950/20 border border-rose-200 dark:border-rose-900/40 rounded-2xl p-4 text-xs text-rose-800 dark:text-rose-400">
+                      {nameError}
+                    </div>
+                  )}
+
+                  {/* Provider Links (Default fallback) */}
+                  {searchProvider === 'links' && nameInput.trim() && (
+                    <div className="bg-white/70 dark:bg-slate-900/60 backdrop-blur-md border border-white/20 dark:border-slate-800/40 rounded-2xl shadow-xl p-5 space-y-3">
+                      <h3 className="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">
+                        Pesquisar "{nameInput}" Externamente
+                      </h3>
+                      <p className="text-2xs text-slate-500 dark:text-slate-400 leading-relaxed">
+                        Abra o termo nos principais portais para copiar o CNPJ da empresa:
+                      </p>
+                      
+                      <div className="flex flex-col gap-2">
+                        {/* Casa dos dados */}
+                        <a
+                          href={`https://casadosdados.com.br/solucao/cnpj/pesquisa-avancada?nome_fantasia_razao_social=${encodeURIComponent(nameInput)}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="flex items-center justify-between p-3 rounded-xl border border-slate-100 dark:border-slate-800/40 bg-slate-50/50 dark:bg-slate-950/20 hover:bg-brand-50 hover:border-brand-200 dark:hover:bg-brand-950/20 dark:hover:border-brand-900/40 text-xs font-semibold text-slate-700 dark:text-slate-300 transition-all group"
+                        >
+                          <span>Casa dos Dados</span>
+                          <span className="flex items-center gap-1 text-2xs text-brand-600 dark:text-brand-400">
+                            Abrir
+                            <ExternalLinkIcon className="w-3.5 h-3.5" />
+                          </span>
+                        </a>
+
+                        {/* Portal da Transparência */}
+                        <a
+                          href={`https://portaldatransparencia.gov.br/busca?termo=${encodeURIComponent(nameInput)}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="flex items-center justify-between p-3 rounded-xl border border-slate-100 dark:border-slate-800/40 bg-slate-50/50 dark:bg-slate-950/20 hover:bg-brand-50 hover:border-brand-200 dark:hover:bg-brand-950/20 dark:hover:border-brand-900/40 text-xs font-semibold text-slate-700 dark:text-slate-300 transition-all group"
+                        >
+                          <span>Portal da Transparência</span>
+                          <span className="flex items-center gap-1 text-2xs text-brand-600 dark:text-brand-400">
+                            Abrir
+                            <ExternalLinkIcon className="w-3.5 h-3.5" />
+                          </span>
+                        </a>
+
+                        {/* Google Search */}
+                        <a
+                          href={`https://www.google.com/search?q=cnpj+${encodeURIComponent(nameInput)}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="flex items-center justify-between p-3 rounded-xl border border-slate-100 dark:border-slate-800/40 bg-slate-50/50 dark:bg-slate-950/20 hover:bg-brand-50 hover:border-brand-200 dark:hover:bg-brand-950/20 dark:hover:border-brand-900/40 text-xs font-semibold text-slate-700 dark:text-slate-300 transition-all group"
+                        >
+                          <span>Busca Google</span>
+                          <span className="flex items-center gap-1 text-2xs text-brand-600 dark:text-brand-400">
+                            Abrir
+                            <ExternalLinkIcon className="w-3.5 h-3.5" />
+                          </span>
+                        </a>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* API Search Results list */}
+                  {nameResults.length > 0 && (
+                    <div className="bg-white/70 dark:bg-slate-900/60 backdrop-blur-md border border-white/20 dark:border-slate-800/40 rounded-2xl shadow-xl p-6 space-y-3">
+                      <h3 className="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider flex items-center justify-between">
+                        <span>Resultados Encontrados</span>
+                        <span className="text-2xs font-semibold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500">
+                          {nameResults.length} empresas
+                        </span>
+                      </h3>
+                      
+                      <div className="space-y-2.5 max-h-[350px] overflow-y-auto pr-1">
+                        {nameResults.map(item => (
+                          <div
+                            key={item.cnpj}
+                            onClick={() => handleSearch(item.cnpj)}
+                            className="group p-3 rounded-xl border border-slate-100 dark:border-slate-800/40 bg-slate-50/50 dark:bg-slate-950/20 hover:bg-brand-50 hover:border-brand-200 dark:hover:bg-brand-950/20 dark:hover:border-brand-900/40 cursor-pointer transition-all flex flex-col gap-1 text-xs"
+                          >
+                            <span className="font-bold text-slate-850 dark:text-slate-100 group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors">
+                              {item.razaoSocial}
+                            </span>
+                            {item.nomeFantasia && (
+                              <span className="text-slate-500 dark:text-slate-400 font-semibold text-2xs">
+                                Fantasia: {item.nomeFantasia}
+                              </span>
+                            )}
+                            <div className="flex items-center justify-between text-3xs font-medium text-slate-400 dark:text-slate-500 mt-1">
+                              <span className="font-mono">{applyCNPJMask(item.cnpj)}</span>
+                              <span>{item.cidade ? `${item.cidade} / ${item.uf}` : item.uf}</span>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Quick Test badging */}
+              <div className="bg-white/70 dark:bg-slate-900/60 backdrop-blur-md border border-white/20 dark:border-slate-800/40 rounded-2xl shadow-xl p-6">
+                <h3 className="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider mb-3">
+                  Testes Rápidos
+                </h3>
+                <div className="flex flex-col gap-2">
+                  {testCNPJs.map(t => (
+                    <button
+                      key={t.cnpj}
+                      onClick={() => handleSearch(t.cnpj)}
+                      disabled={loading}
+                      className="w-full text-left p-2.5 rounded-xl border border-slate-100 dark:border-slate-800/40 bg-slate-50/50 dark:bg-slate-950/20 hover:bg-brand-50 hover:border-brand-200 dark:hover:bg-brand-950/20 dark:hover:border-brand-900/40 flex items-center justify-between text-xs transition-all group"
+                    >
+                      <div className="flex flex-col">
+                        <span className="font-semibold text-slate-700 dark:text-slate-300 group-hover:text-brand-600 dark:group-hover:text-brand-400">{t.label}</span>
+                        <span className="font-mono text-slate-400 mt-0.5">{t.cnpj}</span>
+                      </div>
+                      <span className="p-1 rounded-lg bg-white dark:bg-slate-900 text-slate-400 dark:text-slate-600 group-hover:text-brand-500 group-hover:translate-x-0.5 transition-all">
+                        <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                          <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
+                        </svg>
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Search History */}
+              {searchHistory.length > 0 && (
+                <div className="bg-white/70 dark:bg-slate-900/60 backdrop-blur-md border border-white/20 dark:border-slate-800/40 rounded-2xl shadow-xl p-6">
+                  <div className="flex items-center justify-between mb-3">
+                    <h3 className="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
+                      <HistoryIcon />
+                      Histórico Recente
+                    </h3>
+                    <button
+                      onClick={() => {
+                        setSearchHistory([]);
+                        localStorage.removeItem('cnpj_history');
+                      }}
+                      className="text-2xs text-slate-400 hover:text-rose-500 font-semibold"
+                    >
+                      Limpar
+                    </button>
+                  </div>
+                  <div className="space-y-2">
+                    {searchHistory.map(item => (
+                      <div
+                        key={item.cnpj}
+                        onClick={() => handleSearch(item.cnpj)}
+                        className="group flex items-center justify-between p-2.5 rounded-xl border border-slate-100 dark:border-slate-800/40 hover:bg-slate-100/50 dark:hover:bg-slate-800/40 cursor-pointer text-xs"
+                      >
+                        <div className="flex flex-col min-w-0 pr-2">
+                          <span className="font-semibold text-slate-700 dark:text-slate-300 truncate">{item.name}</span>
+                          <span className="font-mono text-slate-400 mt-0.5">{applyCNPJMask(item.cnpj)}</span>
+                        </div>
+                        <button
+                          onClick={(e) => removeFromHistory(e, item.cnpj)}
+                          className="p-1 rounded-lg text-slate-300 dark:text-slate-700 hover:text-rose-500 dark:hover:text-rose-400 group-hover:opacity-100 lg:opacity-0 focus:opacity-100 transition-opacity"
+                          title="Remover do histórico"
+                        >
+                          <TrashIcon />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+            </div>
+
+            {/* RIGHT COLUMN: RESULTS, LOADING OR INITIAL */}
+            <div className="lg:col-span-8">
+              
+              {/* INITIAL SCREEN */}
+              {!loading && !error && !companyData && (
+                <div className="bg-white/40 dark:bg-slate-900/20 border border-slate-200/50 dark:border-slate-800/30 rounded-2xl p-12 text-center flex flex-col items-center justify-center min-h-[400px]">
+                  <div className="w-16 h-16 rounded-2xl bg-brand-500/10 dark:bg-brand-500/5 text-brand-500 flex items-center justify-center mb-6 animate-pulse-slow">
+                    <svg className="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.5">
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                    </svg>
+                  </div>
+                  <h3 className="text-xl font-bold font-heading text-slate-900 dark:text-white mb-2">
+                    Aguardando Consulta
+                  </h3>
+                  <p className="text-slate-500 dark:text-slate-400 text-sm max-w-sm leading-relaxed">
+                    Insira um número de CNPJ válido de 14 dígitos à esquerda ou clique em um dos testes rápidos para iniciar a varredura.
+                  </p>
+                </div>
+              )}
+
+              {/* LOADING SKELETON */}
+              {loading && (
+                <div className="space-y-6 animate-pulse">
+                  {/* Summary Card Skeleton */}
+                  <div className="bg-white/70 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800/40 rounded-2xl p-6 md:p-8 space-y-6">
+                    <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-6">
+                      <div className="space-y-3">
+                        <div className="h-6 w-72 bg-slate-200 dark:bg-slate-800 rounded-lg"></div>
+                        <div className="h-4 w-40 bg-slate-200 dark:bg-slate-800 rounded-lg"></div>
+                      </div>
+                      <div className="h-8 w-24 bg-slate-200 dark:bg-slate-800 rounded-lg"></div>
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      <div className="space-y-3">
+                        <div className="h-4 w-full bg-slate-200 dark:bg-slate-800 rounded"></div>
+                        <div className="h-4 w-5/6 bg-slate-200 dark:bg-slate-800 rounded"></div>
+                        <div className="h-4 w-4/5 bg-slate-200 dark:bg-slate-800 rounded"></div>
+                      </div>
+                      <div className="space-y-3">
+                        <div className="h-4 w-full bg-slate-200 dark:bg-slate-800 rounded"></div>
+                        <div className="h-4 w-5/6 bg-slate-200 dark:bg-slate-800 rounded"></div>
+                        <div className="h-4 w-3/4 bg-slate-200 dark:bg-slate-800 rounded"></div>
+                      </div>
+                    </div>
+                  </div>
+                  {/* Dynamic Viewer Skeleton */}
+                  <div className="bg-white/70 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800/40 rounded-2xl p-6 space-y-4">
+                    <div className="h-5 w-48 bg-slate-200 dark:bg-slate-800 rounded-lg"></div>
+                    <div className="h-8 w-full bg-slate-200 dark:bg-slate-800 rounded-lg"></div>
+                    <div className="space-y-2">
+                      <div className="h-6 w-full bg-slate-200 dark:bg-slate-800 rounded"></div>
+                      <div className="h-6 w-full bg-slate-200 dark:bg-slate-800 rounded"></div>
+                      <div className="h-6 w-full bg-slate-200 dark:bg-slate-800 rounded"></div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* ERROR STATE */}
+              {!loading && error && (
+                <div className="bg-rose-50 dark:bg-rose-950/20 border border-rose-200 dark:border-rose-900/40 rounded-2xl p-8 animate-fade-in">
+                  <div className="flex gap-4">
+                    <span className="p-2 bg-rose-100 dark:bg-rose-900 text-rose-800 dark:text-rose-200 rounded-xl shrink-0">
+                      <AlertCircleIcon />
+                    </span>
+                    <div className="space-y-2">
+                      <h3 className="text-lg font-bold text-rose-900 dark:text-rose-300">
+                        Erro ao Consultar CNPJ
+                      </h3>
+                      <p className="text-sm text-rose-800/90 dark:text-rose-400/90 leading-relaxed">
+                        {error}
+                      </p>
+                      
+                      <div className="pt-4 border-t border-rose-200/50 dark:border-rose-900/20 mt-4 space-y-2 text-xs text-rose-700/80 dark:text-rose-400/60">
+                        <p className="font-semibold">Possíveis motivos:</p>
+                        <ul className="list-disc pl-4 space-y-1">
+                          <li>O número de CNPJ pode estar incorreto ou não existe na Receita Federal.</li>
+                          <li>Você atingiu o limite da API pública (3 buscas/minuto). Tente novamente em 60 segundos.</li>
+                          <li>Problemas de conectividade ou oscilação temporária nos servidores do governo.</li>
+                        </ul>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* SUCCESS STATE */}
+              {!loading && !error && companyData && (
+                <div className="space-y-8 animate-fade-in">
+                  
+                  {/* UTILITY CONTROL BAR */}
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white/70 dark:bg-slate-900/60 backdrop-blur-md border border-white/20 dark:border-slate-800/40 rounded-2xl shadow-lg px-6 py-4">
+                    
+                    {/* Completeness stat */}
+                    <div className="flex items-center gap-3">
+                      <div className="w-12 h-12 rounded-xl bg-slate-100 dark:bg-slate-950 flex items-center justify-center relative shadow-inner">
+                        {/* Circle progress overlay */}
+                        <svg className="w-10 h-10 transform -rotate-90">
+                          <circle cx="20" cy="20" r="16" stroke="currentColor" strokeWidth="2.5" className="text-slate-200 dark:text-slate-800" fill="transparent" />
+                          <circle 
+                            cx="20" 
+                            cy="20" 
+                            r="16" 
+                            stroke="currentColor" 
+                            strokeWidth="2.5" 
+                            className="text-brand-500" 
+                            fill="transparent" 
+                            strokeDasharray={100}
+                            strokeDashoffset={100 - stats.percentage}
+                          />
+                        </svg>
+                        <span className="absolute text-3xs font-extrabold text-slate-800 dark:text-white">
+                          {stats.percentage}%
+                        </span>
+                      </div>
+                      <div>
+                        <span className="text-xs font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider block">
+                          Completude de Dados
+                        </span>
+                        <span className="text-sm font-bold text-slate-700 dark:text-slate-200">
+                          {stats.filled} de {stats.total} campos preenchidos
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Copy and JSON view triggers */}
+                    <div className="flex items-center gap-2">
+                      <button 
+                        onClick={copyToClipboard}
+                        className="px-4 py-2.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-brand-500 dark:hover:bg-brand-600 hover:text-white text-slate-700 dark:text-slate-300 flex items-center gap-2 transition-all shadow-sm"
+                      >
+                        {copyStatus ? <CheckIcon /> : <CopyIcon />}
+                        {copyStatus ? 'Copiado!' : 'Copiar JSON'}
+                      </button>
+                      <button 
+                        onClick={() => setShowRawJsonModal(true)}
+                        className="px-4 py-2.5 rounded-xl text-xs font-semibold bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-brand-600 dark:text-brand-400 hover:bg-brand-50 dark:hover:bg-brand-950/20 flex items-center gap-2 transition-all shadow-sm"
+                      >
+                        <CodeIcon />
+                        Ver JSON Bruto
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* SUMMARY CARD */}
+                  <div className="bg-white/70 dark:bg-slate-900/60 backdrop-blur-md border border-white/20 dark:border-slate-800/40 rounded-2xl shadow-xl p-6 md:p-8 overflow-hidden relative group">
+                    {/* Glowing effect inside */}
+                    <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-bl from-indigo-500/10 to-transparent rounded-bl-full pointer-events-none group-hover:scale-110 transition-transform"></div>
+                    
+                    {/* Card Title & Status Header */}
+                    <div className="flex flex-col md:flex-row md:items-start justify-between gap-4 pb-6 border-b border-slate-100 dark:border-slate-800/60 mb-6">
+                      <div className="space-y-1">
+                        <span className="text-2xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider block">
+                          Razão Social
+                        </span>
+                        <h2 className="text-xl md:text-2xl font-bold font-heading text-slate-900 dark:text-white tracking-tight">
+                          {companyData.razao_social}
+                        </h2>
+                        {getEstablishment().nome_fantasia && (
+                          <div className="flex items-center gap-1.5 mt-1">
+                            <span className="text-xs text-slate-400 dark:text-slate-500">Nome Fantasia:</span>
+                            <span className="text-sm font-semibold text-indigo-600 dark:text-indigo-400">
+                              {getEstablishment().nome_fantasia}
+                            </span>
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Cadastral Status badge */}
+                      <div className="flex flex-col items-end shrink-0">
+                        <span className="text-3xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider mb-1">
+                          Situação Cadastral
+                        </span>
+                        {(() => {
+                          const status = getEstablishment().situacao_cadastral || 'NÃO INFORMADO';
+                          const isActive = status === 'ATIVA';
+                          return (
+                            <span className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-bold shadow-sm ${
+                              isActive 
+                                ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-900/40' 
+                                : 'bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-900/40'
+                            }`}>
+                              <span className={`w-2 h-2 rounded-full ${isActive ? 'bg-emerald-500 animate-pulse' : 'bg-rose-500'}`}></span>
+                              {status}
+                            </span>
+                          );
+                        })()}
+                      </div>
+                    </div>
+
+                    {/* Summary Info Grid */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-6">
+                      
+                      {/* Left Block: Basic & Contact */}
+                      <div className="space-y-5">
+                        
+                        {/* CNPJ */}
+                        <div className="flex items-start gap-3">
+                          <span className="p-2 rounded-xl bg-slate-100 dark:bg-slate-950 text-slate-500 dark:text-slate-400 shadow-sm shrink-0">
+                            <ShieldCheckIcon className="w-5 h-5 text-brand-500" />
+                          </span>
+                          <div>
+                            <span className="text-2xs font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider block">CNPJ Cadastrado</span>
+                            <span className="text-sm font-bold font-mono text-slate-800 dark:text-slate-200">{applyCNPJMask(getEstablishment().cnpj)}</span>
+                          </div>
+                        </div>
+
+                        {/* Capital Social */}
+                        <div className="flex items-start gap-3">
+                          <span className="p-2 rounded-xl bg-slate-100 dark:bg-slate-950 text-slate-500 dark:text-slate-400 shadow-sm shrink-0">
+                            <DollarSignIcon className="w-5 h-5 text-brand-500" />
+                          </span>
+                          <div>
+                            <span className="text-2xs font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider block">Capital Social</span>
+                            <span className="text-sm font-bold text-slate-800 dark:text-slate-200">{formatCurrencyBRL(companyData.capital_social)}</span>
+                          </div>
+                        </div>
+
+                        {/* Telefone */}
+                        <div className="flex items-start gap-3">
+                          <span className="p-2 rounded-xl bg-slate-100 dark:bg-slate-950 text-slate-500 dark:text-slate-400 shadow-sm shrink-0">
+                            <PhoneIcon className="w-5 h-5 text-brand-500" />
+                          </span>
+                          <div>
+                            <span className="text-2xs font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider block">Telefone</span>
+                            {getPhones() ? (
+                              <a href={`tel:${cleanDigits(getPhones())}`} className="text-sm font-bold text-brand-600 dark:text-brand-400 hover:underline font-mono">
+                                {getPhones()}
+                              </a>
+                            ) : (
+                              <span className="text-sm font-medium text-slate-400 dark:text-slate-500 italic">Não cadastrado</span>
+                            )}
+                          </div>
+                        </div>
+
+                        {/* Email */}
+                        <div className="flex items-start gap-3">
+                          <span className="p-2 rounded-xl bg-slate-100 dark:bg-slate-950 text-slate-500 dark:text-slate-400 shadow-sm shrink-0">
+                            <MailIcon className="w-5 h-5 text-brand-500" />
+                          </span>
+                          <div>
+                            <span className="text-2xs font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider block">E-mail</span>
+                            {getEstablishment().email ? (
+                              <a href={`mailto:${getEstablishment().email}`} className="text-sm font-bold text-brand-600 dark:text-brand-400 hover:underline">
+                                {getEstablishment().email.toLowerCase()}
+                              </a>
+                            ) : (
+                              <span className="text-sm font-medium text-slate-400 dark:text-slate-500 italic">Não cadastrado</span>
+                            )}
+                          </div>
+                        </div>
+
+                      </div>
+
+                      {/* Right Block: Address & Activity */}
+                      <div className="space-y-5">
+                        
+                        {/* Address */}
+                        <div className="flex items-start gap-3">
+                          <span className="p-2 rounded-xl bg-slate-100 dark:bg-slate-950 text-slate-500 dark:text-slate-400 shadow-sm shrink-0">
+                            <MapPinIcon className="w-5 h-5 text-brand-500" />
+                          </span>
+                          <div className="min-w-0">
+                            <span className="text-2xs font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider block">Endereço</span>
+                            <span className="text-sm font-bold text-slate-800 dark:text-slate-200 leading-relaxed block truncate-lines">
+                              {getAddressStr()}
+                            </span>
+                            <span className="text-xs text-slate-400 dark:text-slate-500 mt-1 block">
+                              CEP: {formatCEP(getEstablishment().cep)} • {getEstablishment().cidade?.nome || ''} / {getEstablishment().estado?.sigla || ''}
+                            </span>
+                            
+                            {/* Maps query shortcut */}
+                            {getEstablishment().logradouro && (
+                              <a 
+                                href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(getAddressStr() + ' ' + (getEstablishment().cidade?.nome || '') + ' ' + (getEstablishment().estado?.sigla || ''))}`}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="inline-flex items-center gap-1 text-2xs font-bold text-indigo-500 hover:underline mt-1.5"
+                              >
+                                <ExternalLinkIcon className="w-3 h-3" />
+                                Abrir no Google Maps
+                              </a>
+                            )}
+                          </div>
+                        </div>
+
+                        {/* CNAE Principal */}
+                        <div className="flex items-start gap-3">
+                          <span className="p-2 rounded-xl bg-slate-100 dark:bg-slate-950 text-slate-500 dark:text-slate-400 shadow-sm shrink-0">
+                            <BriefcaseIcon className="w-5 h-5 text-brand-500" />
+                          </span>
+                          <div>
+                            <span className="text-2xs font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider block">Atividade Principal (CNAE)</span>
+                            <span className="text-sm font-bold text-slate-800 dark:text-slate-200 leading-relaxed block">
+                              {getCNAEPrincipal().id ? `${getCNAEPrincipal().id} - ${getCNAEPrincipal().descricao}` : 'Não cadastrado'}
+                            </span>
+                          </div>
+                        </div>
+
+                        {/* Inscrições Estaduais */}
+                        <div className="flex items-start gap-3">
+                          <span className="p-2 rounded-xl bg-slate-100 dark:bg-slate-950 text-slate-500 dark:text-slate-400 shadow-sm shrink-0">
+                            <svg className="w-5 h-5 text-brand-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                              <path strokeLinecap="round" strokeLinejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                            </svg>
+                          </span>
+                          <div className="w-full">
+                            <span className="text-2xs font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider block mb-1">Inscrições Estaduais</span>
+                            {getEstablishment().inscricoes_estaduais && getEstablishment().inscricoes_estaduais.length > 0 ? (
+                              <div className="flex flex-wrap gap-1.5 mt-1 max-h-24 overflow-y-auto pr-1">
+                                {getEstablishment().inscricoes_estaduais.map((ie, idx) => (
+                                  <span 
+                                    key={idx}
+                                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded text-2xs font-bold shadow-sm ${
+                                      ie.ativo 
+                                        ? 'bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 border border-indigo-200/50 dark:border-indigo-900/30' 
+                                        : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400'
+                                    }`}
+                                    title={ie.ativo ? 'Inscrição Ativa' : 'Inscrição Inativa'}
+                                  >
+                                    <span className="font-semibold">{ie.estado?.sigla || 'IE'}:</span>
+                                    <span className="font-mono">{ie.inscricao_estadual}</span>
+                                    {ie.ativo && <span className="w-1.5 h-1.5 bg-brand-500 rounded-full"></span>}
+                                  </span>
+                                ))}
+                              </div>
+                            ) : (
+                              <span className="text-sm font-medium text-slate-400 dark:text-slate-500 italic">Nenhuma cadastrada</span>
+                            )}
+                          </div>
+                        </div>
+
+                      </div>
+
+                    </div>
+                  </div>
+
+                  {/* CERTIDÕES NEGATIVAS (CND) */}
+                  <TaxCertificatesSection data={companyData} />
+
+                  {/* DYNAMIC TREE VIEWER */}
+                  <DynamicDataSection data={companyData} />
+
+                </div>
+              )}
+
+            </div>
+
+          </div>
+
+          {/* RAW JSON MODAL OVERLAY */}
+          {showRawJsonModal && companyData && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm animate-fade-in">
+              <div 
+                className="relative w-full max-w-4xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl flex flex-col max-h-[85vh] animate-slide-up overflow-hidden"
+                onClick={(e) => e.stopPropagation()}
+              >
+                
+                {/* Modal Header */}
+                <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-slate-800">
+                  <div>
+                    <h3 className="text-lg font-bold text-slate-900 dark:text-white font-heading">
+                      JSON Bruto da API
+                    </h3>
+                    <p className="text-xs text-slate-400 dark:text-slate-500">
+                      Resposta literal obtida de publica.cnpj.ws
+                    </p>
+                  </div>
+                  
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={copyToClipboard}
+                      className="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-brand-600 hover:bg-brand-500 text-white flex items-center gap-1.5 shadow"
+                    >
+                      {copyStatus ? <CheckIcon /> : <CopyIcon />}
+                      {copyStatus ? 'Copiado!' : 'Copiar Tudo'}
+                    </button>
+                    <button 
+                      onClick={() => setShowRawJsonModal(false)}
+                      className="p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-white"
+                    >
+                      <CloseIcon />
+                    </button>
+                  </div>
+                </div>
+
+                {/* Modal Body: Raw code print */}
+                <div className="p-6 overflow-auto bg-slate-50 dark:bg-slate-950/80 font-mono text-xs text-slate-700 dark:text-slate-300 leading-relaxed grow">
+                  <pre className="whitespace-pre-wrap">{JSON.stringify(companyData, null, 2)}</pre>
+                </div>
+
+                {/* Modal Footer */}
+                <div className="px-6 py-3.5 bg-slate-50 dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 flex justify-end">
+                  <button
+                    onClick={() => setShowRawJsonModal(false)}
+                    className="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 transition-all"
+                  >
+                    Fechar Painel
+                  </button>
+                </div>
+
+              </div>
+            </div>
+          )}
+
+          {/* FOOTER */}
+          <footer className="mt-16 pt-8 border-t border-slate-200 dark:border-slate-800/60 text-center text-xs text-slate-400 dark:text-slate-600 font-medium">
+            <p>© 2026 CNPJ.ws Explorer. Desenvolvido com React, Tailwind CSS e amor.</p>
+            <p className="mt-1.5">
+              Consulte os limites de requisição e documentação oficial em <a href="https://cnpj.ws/" target="_blank" rel="noreferrer" className="text-brand-500 hover:underline inline-flex items-center gap-0.5">cnpj.ws <ExternalLinkIcon className="w-2.5 h-2.5" /></a>
+            </p>
+          </footer>
+
+        </div>
+      );
+    };
+
+    // Render the App
+    const rootElement = document.getElementById('root');
+    const root = ReactDOM.createRoot(rootElement);
+    root.render(<App />);
+
+  </script>
+</body>
+</html>
